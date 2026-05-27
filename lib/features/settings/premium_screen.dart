@@ -55,7 +55,7 @@ class PremiumScreen extends StatelessWidget {
               const SizedBox(height: 64),
 
               PrimaryButton(
-                text: 'Upgrade Now ($4.99/mo)',
+                text: "Upgrade Now (\$4.99/mo)",
                 onPressed: () => Navigator.of(context).pop(),
               ).animate().fadeIn(delay: 700.ms),
 

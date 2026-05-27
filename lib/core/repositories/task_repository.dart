@@ -2,7 +2,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/task.dart';
 
 class TaskRepository {
-  static const String _boxName = 'tasksBox';
+  static const String _boxName = 'tasksBoxV2';
 
   Future<void> init() async {
     Hive.registerAdapter(TaskAdapter());

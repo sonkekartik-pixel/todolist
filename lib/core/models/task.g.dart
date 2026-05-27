@@ -23,15 +23,18 @@ class TaskAdapter extends TypeAdapter<Task> {
       isCompleted: fields[3] as bool,
       createdAt: fields[4] as DateTime?,
       priority: fields[5] as int,
-      reminder: fields[6] as DateTime?,
+      reminderTime: fields[6] as DateTime?,
       emoji: fields[7] as String?,
+      dueDate: fields[8] as DateTime?,
+      completedAt: fields[9] as DateTime?,
+      category: fields[10] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Task obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -45,9 +48,15 @@ class TaskAdapter extends TypeAdapter<Task> {
       ..writeByte(5)
       ..write(obj.priority)
       ..writeByte(6)
-      ..write(obj.reminder)
+      ..write(obj.reminderTime)
       ..writeByte(7)
-      ..write(obj.emoji);
+      ..write(obj.emoji)
+      ..writeByte(8)
+      ..write(obj.dueDate)
+      ..writeByte(9)
+      ..write(obj.completedAt)
+      ..writeByte(10)
+      ..write(obj.category);
   }
 
   @override

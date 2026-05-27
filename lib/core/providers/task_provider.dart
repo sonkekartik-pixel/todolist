@@ -28,8 +28,29 @@ class TaskNotifier extends StateNotifier<List<Task>> {
   }
 
   Future<void> toggleTaskCompletion(Task task) async {
-    final updatedTask = task.copyWith(isCompleted: !task.isCompleted);
-    await _repository.updateTask(updatedTask);
+    final now = DateTime.now();
+    final updatedTask = task.copyWith(
+      isCompleted: !task.isCompleted,
+      completedAt: !task.isCompleted ? now : task.completedAt, // Keep the old completed at, if copyWith ignored null, we would just maintain it
+    );
+
+    // Workaround for copyWith ignoring nulls: manual modification if we want to null it out.
+    // Given the task is an object and we just want to update it.
+    final finalTask = Task(
+       id: updatedTask.id,
+       title: updatedTask.title,
+       notes: updatedTask.notes,
+       isCompleted: updatedTask.isCompleted,
+       createdAt: updatedTask.createdAt,
+       priority: updatedTask.priority,
+       reminderTime: updatedTask.reminderTime,
+       emoji: updatedTask.emoji,
+       dueDate: updatedTask.dueDate,
+       completedAt: !task.isCompleted ? now : null, // Fix memory leak
+       category: updatedTask.category,
+    );
+
+    await _repository.updateTask(finalTask);
     _loadTasks();
   }
 
