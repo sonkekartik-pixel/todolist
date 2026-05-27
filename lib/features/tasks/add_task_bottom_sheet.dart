@@ -6,6 +6,7 @@ import '../../core/providers/task_provider.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/typography.dart';
 import '../../core/widgets/primary_button.dart';
+import 'package:intl/intl.dart';
 
 class AddTaskBottomSheet extends ConsumerStatefulWidget {
   const AddTaskBottomSheet({Key? key}) : super(key: key);
@@ -19,6 +20,8 @@ class _AddTaskBottomSheetState extends ConsumerState<AddTaskBottomSheet> {
   final _notesController = TextEditingController();
   int _selectedPriority = 0;
   bool _showNotes = false;
+  DateTime _dueDate = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  TimeOfDay? _reminderTime;
 
   @override
   void dispose() {
@@ -31,14 +34,81 @@ class _AddTaskBottomSheetState extends ConsumerState<AddTaskBottomSheet> {
     final title = _titleController.text.trim();
     if (title.isEmpty) return;
 
+    DateTime? reminderDateTime;
+    if (_reminderTime != null) {
+      reminderDateTime = DateTime(
+        _dueDate.year,
+        _dueDate.month,
+        _dueDate.day,
+        _reminderTime!.hour,
+        _reminderTime!.minute,
+      );
+    }
+
     final task = Task(
       title: title,
       notes: _notesController.text.trim(),
       priority: _selectedPriority,
+      dueDate: _dueDate,
+      reminderTime: reminderDateTime,
     );
 
     ref.read(tasksProvider.notifier).addTask(task);
     Navigator.of(context).pop();
+  }
+
+  Future<void> _selectDueDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+      builder: (context, child) {
+         return Theme(
+           data: Theme.of(context).copyWith(
+             colorScheme: ColorScheme.light(
+               primary: AppColors.primary,
+               onPrimary: Colors.white,
+               surface: Theme.of(context).brightness == Brightness.dark ? AppColors.cardDark : Colors.white,
+               onSurface: Theme.of(context).brightness == Brightness.dark ? Colors.white : AppColors.midnight,
+             ),
+             dialogBackgroundColor: Theme.of(context).brightness == Brightness.dark ? AppColors.cardDark : Colors.white,
+           ),
+           child: child!,
+         );
+       },
+    );
+    if (picked != null && picked != _dueDate) {
+      setState(() {
+        _dueDate = DateTime(picked.year, picked.month, picked.day);
+      });
+    }
+  }
+
+  Future<void> _selectReminderTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _reminderTime ?? TimeOfDay.now(),
+      builder: (context, child) {
+         return Theme(
+           data: Theme.of(context).copyWith(
+             colorScheme: ColorScheme.light(
+               primary: AppColors.primary,
+               onPrimary: Colors.white,
+               surface: Theme.of(context).brightness == Brightness.dark ? AppColors.cardDark : Colors.white,
+               onSurface: Theme.of(context).brightness == Brightness.dark ? Colors.white : AppColors.midnight,
+             ),
+             dialogBackgroundColor: Theme.of(context).brightness == Brightness.dark ? AppColors.cardDark : Colors.white,
+           ),
+           child: child!,
+         );
+       },
+    );
+    if (picked != null) {
+      setState(() {
+        _reminderTime = picked;
+      });
+    }
   }
 
   @override
@@ -96,6 +166,56 @@ class _AddTaskBottomSheetState extends ConsumerState<AddTaskBottomSheet> {
                     ),
                   )
                 : const SizedBox.shrink(),
+          ),
+
+          const SizedBox(height: 16),
+
+          Row(
+            children: [
+              GestureDetector(
+                onTap: _selectDueDate,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.calendar_today_rounded, size: 16, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        DateFormat('MMM d').format(_dueDate),
+                        style: AppTypography.smallMedium.copyWith(color: AppColors.primary),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                onTap: _selectReminderTime,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _reminderTime != null ? AppColors.secondary.withOpacity(0.1) : (isDark ? AppColors.darkBg : AppColors.border),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.access_time_rounded, size: 16, color: _reminderTime != null ? AppColors.secondary : AppColors.muted),
+                      const SizedBox(width: 8),
+                      Text(
+                        _reminderTime != null ? _reminderTime!.format(context) : 'Time',
+                        style: AppTypography.smallMedium.copyWith(
+                          color: _reminderTime != null ? AppColors.secondary : AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 24),

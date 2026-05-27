@@ -114,7 +114,7 @@ class HomeScreen extends ConsumerWidget {
         onPressed: () => _showAddTaskSheet(context),
         backgroundColor: AppColors.primary,
         elevation: 8,
-        shadowColor: AppColors.primary.withOpacity(0.4),
+
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: const Icon(Icons.add_rounded, size: 32, color: Colors.white),
       ).animate().scale(delay: 300.ms, duration: 400.ms, curve: Curves.easeOutBack),

@@ -1,10 +1,12 @@
-import '../settings/achievements_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:fl_chart/fl_chart.dart';
+import '../../core/providers/stats_provider.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/typography.dart';
 import '../../core/widgets/floating_card.dart';
+import '../settings/achievements_screen.dart';
 
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({Key? key}) : super(key: key);
@@ -12,6 +14,7 @@ class StatsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final stats = ref.watch(statsProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -36,7 +39,7 @@ class StatsScreen extends ConsumerWidget {
                       Expanded(
                         child: _StatCard(
                           title: 'Current Streak',
-                          value: '12',
+                          value: '${stats.currentStreak}',
                           subtitle: 'days',
                           icon: Icons.local_fire_department_rounded,
                           color: const Color(0xFFFFB86B),
@@ -46,7 +49,7 @@ class StatsScreen extends ConsumerWidget {
                       Expanded(
                         child: _StatCard(
                           title: 'Completed',
-                          value: '48',
+                          value: '${stats.completedTasks}',
                           subtitle: 'tasks',
                           icon: Icons.check_circle_rounded,
                           color: AppColors.success,
@@ -60,27 +63,90 @@ class StatsScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Weekly Activity',
-                          style: AppTypography.section.copyWith(
-                            color: isDark ? Colors.white : AppColors.midnight,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Weekly Activity',
+                              style: AppTypography.section.copyWith(
+                                color: isDark ? Colors.white : AppColors.midnight,
+                              ),
+                            ),
+                            Text(
+                              '${stats.weeklyCompletionRate.toStringAsFixed(0)}% Done',
+                              style: AppTypography.smallMedium.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 32),
                         SizedBox(
                           height: 160,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              _buildBar(isDark, 'Mon', 0.4),
-                              _buildBar(isDark, 'Tue', 0.7),
-                              _buildBar(isDark, 'Wed', 0.5),
-                              _buildBar(isDark, 'Thu', 0.9, isToday: true),
-                              _buildBar(isDark, 'Fri', 0.3),
-                              _buildBar(isDark, 'Sat', 0.0),
-                              _buildBar(isDark, 'Sun', 0.0),
-                            ],
+                          child: BarChart(
+                            BarChartData(
+                              alignment: BarChartAlignment.spaceAround,
+                              maxY: 1.0,
+                              minY: 0,
+                              gridData: FlGridData(show: false),
+                              titlesData: FlTitlesData(
+                                show: true,
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    getTitlesWidget: (double value, TitleMeta meta) {
+                                      final style = AppTypography.smallMedium.copyWith(
+                                        color: value.toInt() == DateTime.now().weekday
+                                            ? AppColors.primary
+                                            : AppColors.muted,
+                                      );
+                                      String text;
+                                      switch (value.toInt()) {
+                                        case 1: text = 'Mon'; break;
+                                        case 2: text = 'Tue'; break;
+                                        case 3: text = 'Wed'; break;
+                                        case 4: text = 'Thu'; break;
+                                        case 5: text = 'Fri'; break;
+                                        case 6: text = 'Sat'; break;
+                                        case 7: text = 'Sun'; break;
+                                        default: text = ''; break;
+                                      }
+                                      return SideTitleWidget(
+                                        axisSide: meta.axisSide,
+
+                                        child: Text(text, style: style),
+                                      );
+                                    },
+                                    reservedSize: 28,
+                                  ),
+                                ),
+                                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              ),
+                              borderData: FlBorderData(show: false),
+                              barGroups: List.generate(7, (index) {
+                                int weekday = index + 1;
+                                double value = stats.weeklyActivity[weekday] ?? 0.0;
+                                bool isToday = weekday == DateTime.now().weekday;
+                                return BarChartGroupData(
+                                  x: weekday,
+                                  barRods: [
+                                    BarChartRodData(
+                                      toY: value,
+                                      color: isToday ? AppColors.primary : (isDark ? AppColors.darkBg : AppColors.border),
+                                      width: 16,
+                                      borderRadius: BorderRadius.circular(4),
+                                      backDrawRodData: BackgroundBarChartRodData(
+                                        show: true,
+                                        toY: 1.0,
+                                        color: isDark ? AppColors.darkBg.withOpacity(0.5) : AppColors.border.withOpacity(0.5),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }),
+                            ),
                           ),
                         ),
                       ],
@@ -114,7 +180,7 @@ class StatsScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                '3 unlocked',
+                                'View your goals',
                                 style: AppTypography.small.copyWith(color: AppColors.muted),
                               ),
                             ],
@@ -130,29 +196,6 @@ class StatsScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildBar(bool isDark, String label, double fill, {bool isToday = false}) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Container(
-          width: 32,
-          height: 120 * fill,
-          decoration: BoxDecoration(
-            color: isToday ? AppColors.primary : (isDark ? AppColors.darkBg : AppColors.border),
-            borderRadius: BorderRadius.circular(8),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: AppTypography.smallMedium.copyWith(
-            color: isToday ? AppColors.primary : AppColors.muted,
-          ),
-        ),
-      ],
     );
   }
 }
